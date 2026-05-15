@@ -28,15 +28,24 @@ export interface UserProfile {
   genreWeights: Record<number, number>; // inferred by high ratings
 }
 
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+}
+
 interface AppState {
   ratings: UserRating[];
   watchlist: WatchlistItem[];
   profile: UserProfile;
+  user: User | null;
   hydrated: boolean;
 }
 
 type AppAction =
   | { type: 'HYDRATE'; payload: Omit<AppState, 'hydrated'> }
+  | { type: 'LOGIN'; payload: User }
+  | { type: 'LOGOUT' }
   | { type: 'ADD_RATING'; payload: UserRating }
   | { type: 'REMOVE_RATING'; payload: { mediaId: number; mediaType: string } }
   | { type: 'ADD_TO_WATCHLIST'; payload: WatchlistItem }
@@ -51,13 +60,20 @@ const initialState: AppState = {
   ratings: [],
   watchlist: [],
   profile: { favoriteGenres: [], genreWeights: {} },
+  user: null,
   hydrated: false,
 };
 
 function appReducer(state: AppState, action: AppAction): AppState {
   switch (action.type) {
     case 'HYDRATE':
-      return { ...action.payload, hydrated: true };
+      return { ...action.payload, user: action.payload.user || null, hydrated: true };
+
+    case 'LOGIN':
+      return { ...state, user: action.payload };
+
+    case 'LOGOUT':
+      return { ...state, user: null };
 
     case 'ADD_RATING': {
       const existing = state.ratings.findIndex(
@@ -156,13 +172,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
         } else {
           dispatch({
             type: 'HYDRATE',
-            payload: { ratings: [], watchlist: [], profile: { favoriteGenres: [], genreWeights: {} } },
+            payload: { ratings: [], watchlist: [], profile: { favoriteGenres: [], genreWeights: {} }, user: null },
           });
         }
       } catch {
         dispatch({
           type: 'HYDRATE',
-          payload: { ratings: [], watchlist: [], profile: { favoriteGenres: [], genreWeights: {} } },
+          payload: { ratings: [], watchlist: [], profile: { favoriteGenres: [], genreWeights: {} }, user: null },
         });
       }
     })();

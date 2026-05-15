@@ -10,6 +10,7 @@ import {
   TextInput,
   Alert,
   ActivityIndicator,
+  Linking,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -21,7 +22,9 @@ import {
   getBackdropUrl,
   getPosterUrl,
   TMDBMovieDetail,
+  getMovieVideos,
 } from '../../services/tmdb';
+import { ratingsApi } from '../../services/api';
 import StarRating from '../../components/StarRating';
 import { useApp } from '../../context/AppContext';
 
@@ -30,9 +33,10 @@ const { width, height } = Dimensions.get('window');
 export default function MovieDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { getRating, isInWatchlist, isWatched, dispatch } = useApp();
+  const { getRating, isInWatchlist, isWatched, dispatch, state } = useApp();
 
   const [movie, setMovie] = useState<TMDBMovieDetail | null>(null);
+  const [trailerKey, setTrailerKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [ratingValue, setRatingValue] = useState(0);
   const [comment, setComment] = useState('');
@@ -48,6 +52,9 @@ export default function MovieDetailScreen() {
       try {
         const data = await getMovieDetail(movieId);
         setMovie(data);
+        const videos = await getMovieVideos(movieId);
+        const trailer = videos.results.find((v) => v.type === 'Trailer' && v.site === 'YouTube');
+        if (trailer) setTrailerKey(trailer.key);
       } catch {
         Alert.alert('Erro', 'Não foi possível carregar as informações do filme.');
       } finally {
@@ -83,36 +90,60 @@ export default function MovieDetailScreen() {
     }
   }
 
-  function handleSaveRating() {
+  async function handleSaveRating() {
     if (!movie || ratingValue === 0) return;
 
-    dispatch({
-      type: 'ADD_RATING',
-      payload: {
-        mediaId: movieId,
-        mediaType: 'movie',
-        rating: ratingValue,
-        comment: comment.trim() || undefined,
-        ratedAt: new Date().toISOString(),
-        title: movie.title,
-        posterPath: movie.poster_path,
-      },
-    });
+    try {
+      // Requisito: POST para criar, PUT para editar
+      if (userRating) {
+        await ratingsApi.updateRating(movieId, 'movie', ratingValue, comment.trim());
+      } else {
+        await ratingsApi.createRating(movieId, 'movie', ratingValue, comment.trim());
+      }
 
-    // Boost genre weights if high rating
-    if (ratingValue >= 4) {
       dispatch({
-        type: 'BOOST_GENRE_WEIGHTS',
-        payload: { genreIds: movie.genres.map((g) => g.id), boost: ratingValue - 3 },
+        type: 'ADD_RATING',
+        payload: {
+          mediaId: movieId,
+          mediaType: 'movie',
+          rating: ratingValue,
+          comment: comment.trim() || undefined,
+          ratedAt: new Date().toISOString(),
+          title: movie.title,
+          posterPath: movie.poster_path,
+        },
       });
-    }
 
-    // Mark as watched in watchlist if present
-    if (inWatchlist && !watched) {
-      dispatch({ type: 'MARK_WATCHED', payload: { mediaId: movieId, mediaType: 'movie' } });
-    }
+      // Boost genre weights if high rating
+      if (ratingValue >= 4) {
+        dispatch({
+          type: 'BOOST_GENRE_WEIGHTS',
+          payload: { genreIds: movie.genres.map((g) => g.id), boost: ratingValue - 3 },
+        });
+      }
 
-    setShowRatingPanel(false);
+      // Mark as watched in watchlist if present
+      if (inWatchlist && !watched) {
+        dispatch({ type: 'MARK_WATCHED', payload: { mediaId: movieId, mediaType: 'movie' } });
+      }
+
+      setShowRatingPanel(false);
+    } catch (e) {
+      Alert.alert('Erro', 'Ocorreu um erro ao salvar a avaliação.');
+    }
+  }
+
+  async function handleDeleteRating() {
+    try {
+      // Requisito: DELETE para remover
+      await ratingsApi.deleteRating(movieId, 'movie');
+      dispatch({ type: 'REMOVE_RATING', payload: { mediaId: movieId, mediaType: 'movie' } });
+      setShowRatingPanel(false);
+      setRatingValue(0);
+      setComment('');
+    } catch (e) {
+      Alert.alert('Erro', 'Ocorreu um erro ao excluir a avaliação.');
+    }
   }
 
   if (loading) {
@@ -200,6 +231,16 @@ export default function MovieDetailScreen() {
 
           {/* Action buttons */}
           <View style={styles.actions}>
+            {trailerKey && (
+              <TouchableOpacity
+                style={[styles.actionBtn, { backgroundColor: '#c4302b', borderColor: '#c4302b' }]}
+                onPress={() => Linking.openURL(`https://www.youtube.com/watch?v=${trailerKey}`)}
+              >
+                <Ionicons name="logo-youtube" size={18} color="#fff" />
+                <Text style={[styles.actionBtnText, { color: '#fff' }]}>Trailer</Text>
+              </TouchableOpacity>
+            )}
+
             <TouchableOpacity
               style={[styles.actionBtn, inWatchlist && styles.actionBtnActive]}
               onPress={handleAddWatchlist}
@@ -216,7 +257,13 @@ export default function MovieDetailScreen() {
 
             <TouchableOpacity
               style={[styles.actionBtn, styles.actionBtnRate]}
-              onPress={() => setShowRatingPanel((v) => !v)}
+              onPress={() => {
+                if (!state.user) {
+                  router.push('/login');
+                  return;
+                }
+                setShowRatingPanel((v) => !v);
+              }}
             >
               <Ionicons
                 name={userRating ? 'star' : 'star-outline'}
@@ -248,13 +295,23 @@ export default function MovieDetailScreen() {
                 multiline
                 maxLength={300}
               />
-              <TouchableOpacity
-                style={[styles.saveRatingBtn, ratingValue === 0 && { opacity: 0.4 }]}
-                onPress={handleSaveRating}
-                disabled={ratingValue === 0}
-              >
-                <Text style={styles.saveRatingText}>Salvar avaliação</Text>
-              </TouchableOpacity>
+              <View style={styles.ratingActions}>
+                {userRating && (
+                  <TouchableOpacity
+                    style={styles.deleteRatingBtn}
+                    onPress={handleDeleteRating}
+                  >
+                    <Ionicons name="trash" size={20} color={Colors.error} />
+                  </TouchableOpacity>
+                )}
+                <TouchableOpacity
+                  style={[styles.saveRatingBtn, ratingValue === 0 && { opacity: 0.4 }, userRating ? { flex: 1 } : { width: '100%' }]}
+                  onPress={handleSaveRating}
+                  disabled={ratingValue === 0}
+                >
+                  <Text style={styles.saveRatingText}>Salvar avaliação</Text>
+                </TouchableOpacity>
+              </View>
             </View>
           )}
 
@@ -395,6 +452,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
     textAlignVertical: 'top',
+  },
+  ratingActions: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  deleteRatingBtn: {
+    backgroundColor: 'rgba(231, 76, 60, 0.1)',
+    borderWidth: 1,
+    borderColor: Colors.error,
+    borderRadius: 12,
+    width: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   saveRatingBtn: {
     backgroundColor: Colors.accent,

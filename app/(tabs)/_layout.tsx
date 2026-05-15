@@ -63,6 +63,15 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="cinemas"
+        options={{
+          title: 'Cinemas',
+          tabBarIcon: ({ focused }) => (
+            <TabIcon name="map" outlineName="map-outline" focused={focused} label="Cinemas" />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="watchlist"
         options={{
           title: 'Minha Lista',

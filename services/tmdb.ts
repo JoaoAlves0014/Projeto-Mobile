@@ -96,6 +96,24 @@ export interface TMDBPagedResult<T> {
   total_results: number;
 }
 
+export interface TMDBVideo {
+  id: string;
+  iso_639_1: string;
+  iso_3166_1: string;
+  name: string;
+  key: string;
+  site: string;
+  size: number;
+  type: string;
+  official: boolean;
+  published_at: string;
+}
+
+export interface TMDBVideoResult {
+  id: number;
+  results: TMDBVideo[];
+}
+
 // ─── Endpoints ────────────────────────────────────────────────────
 
 /** Filmes em tendência (semana) */
@@ -151,3 +169,11 @@ export const getMovieGenres = () =>
 /** Lista de gêneros de séries */
 export const getSeriesGenres = () =>
   tmdbFetch<{ genres: TMDBGenre[] }>('/genre/tv/list');
+
+/** Vídeos de filme (Trailers) */
+export const getMovieVideos = (id: number) =>
+  tmdbFetch<TMDBVideoResult>(`/movie/${id}/videos`);
+
+/** Vídeos de série (Trailers) */
+export const getSeriesVideos = (id: number) =>
+  tmdbFetch<TMDBVideoResult>(`/tv/${id}/videos`);

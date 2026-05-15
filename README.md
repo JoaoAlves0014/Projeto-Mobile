@@ -9,7 +9,10 @@ O app consome dados reais da [The Movie Database (TMDB) API](https://developer.t
 ## ✨ Funcionalidades Principais
 
 * **Catálogo Atualizado:** Filmes e séries em alta, tendências da semana e conteúdos mais populares.
-* **Sistema de Avaliação:** Dê notas de 1 a 5 estrelas e adicione comentários sobre os títulos.
+* **Sistema de Avaliação:** Dê notas de 1 a 5 estrelas e adicione comentários sobre os títulos. O projeto realiza requisições HTTP (POST, PUT, DELETE) para um mock backend a cada avaliação.
+* **Autenticação:** O painel de avaliação é protegido por uma rota simulada de Login.
+* **Trailers:** Assista ao trailer oficial direto do YouTube através do botão de detalhes do filme/série.
+* **Cinemas Próximos (Geolocalização):** Aba com mapa focado no usuário (`react-native-maps` e `expo-location`), permitindo abrir o Google Maps para buscar cinemas na região.
 * **Motor de Recomendação Local:** Baseado nas suas notas mais altas (acima de 4 estrelas) e nos gêneros que você marca no perfil, o app sugere conteúdos personalizados na tela inicial.
 * **Minha Lista (Watchlist):** Salve títulos para assistir depois e marque-os como "Assistidos" posteriormente.
 * **Busca Unificada:** Pesquise por filmes e séries na mesma barra de busca com filtros de categoria.
@@ -21,8 +24,9 @@ O app consome dados reais da [The Movie Database (TMDB) API](https://developer.t
 * **Navegação:** Expo Router (File-based routing)
 * **Gerenciamento de Estado:** React Context API + useReducer
 * **Armazenamento:** AsyncStorage
-* **Dados e Imagens:** TMDB API
-* **Estilização e Ícones:** StyleSheet nativo e `@expo/vector-icons`
+* **Dados e Imagens:** TMDB API (The Movie Database) & JSONPlaceholder (para requisições mockadas de POST/PUT/DELETE)
+* **Localização e Mapas:** `expo-location`, `react-native-maps`, e navegação para Google Maps via `Linking`
+* **Estilização e Ícones:** StyleSheet nativo, Design Glassmorphism (tema Midnight Navy) e `@expo/vector-icons`
 
 ---
 
