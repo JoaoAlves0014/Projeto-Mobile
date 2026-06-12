@@ -1,12 +1,11 @@
 import React from 'react';
-import { View, Text, Image, TouchableOpacity, StyleSheet, Dimensions } from 'react-native';
+import { View, Text, Image, TouchableOpacity, StyleSheet, useWindowDimensions, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../constants/Colors';
 import { getPosterUrl } from '../services/tmdb';
 
-const { width } = Dimensions.get('window');
-const CARD_WIDTH = (width - 48) / 2.3;
+// CARD_WIDTH will be computed per-render based on window size (keeps web/desktop capped)
 
 interface MediaCardProps {
   id: number;
@@ -32,7 +31,20 @@ export default function MediaCard({
   const router = useRouter();
   const imageUri = getPosterUrl(posterPath, 'w342');
 
-  const cardWidth = size === 'sm' ? 110 : size === 'lg' ? CARD_WIDTH * 1.3 : CARD_WIDTH;
+  // Responsive sizing: use current window width and cap on larger screens (web/desktop)
+  const { width } = useWindowDimensions();
+  const isWeb = Platform.OS === 'web';
+
+  // Base card width calculation (matches previous behavior on native)
+  const baseCardWidth = (width - 48) / (isWeb ? 3.6 : 2.3);
+
+  // Size variants
+  const computedWidth = size === 'sm' ? 110 : size === 'lg' ? baseCardWidth * 1.3 : baseCardWidth;
+
+  // Cap width on web/desktop so posters don't get too large
+  const MAX_WEB_CARD = 200; // px - adjust if you want larger/smaller posters on desktop
+  const MAX_NATIVE_CARD = 260;
+  const cardWidth = Math.min(computedWidth, isWeb ? MAX_WEB_CARD : MAX_NATIVE_CARD);
   const cardHeight = cardWidth * 1.5;
 
   return (

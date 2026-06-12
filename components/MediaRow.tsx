@@ -1,5 +1,6 @@
-import React from 'react';
-import { View, Text, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { View, Text, ScrollView, StyleSheet, ActivityIndicator, TouchableOpacity, Platform, useWindowDimensions } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../constants/Colors';
 import MediaCard from './MediaCard';
 
@@ -30,6 +31,27 @@ export default function MediaRow({
   cardSize = 'md',
   accentTitle = false,
 }: MediaRowProps) {
+  const scrollRef = useRef<ScrollView | null>(null);
+  const [scrollX, setScrollX] = useState(0);
+  const [contentWidth, setContentWidth] = useState(0);
+  const { width: windowWidth } = useWindowDimensions();
+  const isWeb = Platform.OS === 'web';
+
+  const scrollBy = Math.round(windowWidth * 0.6);
+
+  function scrollLeft() {
+    const target = Math.max(0, scrollX - scrollBy);
+    scrollRef.current?.scrollTo({ x: target, animated: true });
+    setScrollX(target);
+  }
+
+  function scrollRight() {
+    const maxX = Math.max(0, contentWidth - windowWidth + 40); // account for paddings
+    const target = Math.min(maxX, scrollX + scrollBy);
+    scrollRef.current?.scrollTo({ x: target, animated: true });
+    setScrollX(target);
+  }
+
   return (
     <View style={styles.section}>
       <View style={styles.header}>
@@ -44,25 +66,43 @@ export default function MediaRow({
           <ActivityIndicator color={Colors.accent} size="small" />
         </View>
       ) : (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.list}
-        >
-          {items.map((item) => (
-            <MediaCard
-              key={`${item.type}-${item.id}`}
-              id={item.id}
-              type={item.type}
-              title={item.title}
-              posterPath={item.posterPath}
-              voteAverage={item.voteAverage}
-              year={item.year}
-              userRating={item.userRating}
-              size={cardSize}
-            />
-          ))}
-        </ScrollView>
+        <View style={styles.scrollWrapper}>
+          {isWeb && (
+            <TouchableOpacity style={[styles.scrollBtn, styles.leftBtn]} onPress={scrollLeft}>
+              <Ionicons name="chevron-back" size={20} color="#fff" />
+            </TouchableOpacity>
+          )}
+
+          <ScrollView
+            ref={(r) => { scrollRef.current = r }}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.list}
+            onScroll={(e) => setScrollX(e.nativeEvent.contentOffset.x)}
+            onContentSizeChange={(w, h) => setContentWidth(w)}
+            scrollEventThrottle={16}
+          >
+            {items.map((item) => (
+              <MediaCard
+                key={`${item.type}-${item.id}`}
+                id={item.id}
+                type={item.type}
+                title={item.title}
+                posterPath={item.posterPath}
+                voteAverage={item.voteAverage}
+                year={item.year}
+                userRating={item.userRating}
+                size={cardSize}
+              />
+            ))}
+          </ScrollView>
+
+          {isWeb && (
+            <TouchableOpacity style={[styles.scrollBtn, styles.rightBtn]} onPress={scrollRight}>
+              <Ionicons name="chevron-forward" size={20} color="#fff" />
+            </TouchableOpacity>
+          )}
+        </View>
       )}
     </View>
   );
@@ -99,5 +139,25 @@ const styles = StyleSheet.create({
   },
   list: {
     paddingHorizontal: 20,
+  },
+  scrollWrapper: {
+    position: 'relative',
+  },
+  scrollBtn: {
+    position: 'absolute',
+    top: '45%',
+    width: 40,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    zIndex: 10,
+  },
+  leftBtn: {
+    left: 8,
+  },
+  rightBtn: {
+    right: 8,
   },
 });
