@@ -1,17 +1,15 @@
-// Mock API Service for Academic Purposes
-// Simulates HTTP requests (POST, PUT, DELETE) to fulfill the project requirement.
-
-const BASE_URL = 'https://jsonplaceholder.typicode.com';
+// Usando localhost, pois você está testando pela Web no computador.
+const BASE_URL = 'http://localhost:3000';
 
 export const ratingsApi = {
-  // Simulate POST request to create a rating
   createRating: async (mediaId: number, mediaType: string, rating: number, comment?: string) => {
-    console.log(`[API] POST /rating -> Criando avaliação para ${mediaType} ${mediaId}`);
+    const id = `${mediaType}_${mediaId}`;
+    console.log(`[API] POST /ratings -> Criando avaliação para ${id}`);
     try {
-      const response = await fetch(`${BASE_URL}/posts`, {
+      const response = await fetch(`${BASE_URL}/ratings`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mediaId, mediaType, rating, comment }),
+        body: JSON.stringify({ id, mediaId, mediaType, rating, comment, createdAt: new Date().toISOString() }),
       });
       const data = await response.json();
       console.log('[API] POST Sucesso:', data);
@@ -22,15 +20,14 @@ export const ratingsApi = {
     }
   },
 
-  // Simulate PUT request to edit a rating
   updateRating: async (mediaId: number, mediaType: string, rating: number, comment?: string) => {
-    console.log(`[API] PUT /rating/${mediaId} -> Atualizando avaliação para ${mediaType} ${mediaId}`);
+    const id = `${mediaType}_${mediaId}`;
+    console.log(`[API] PUT /ratings/${id} -> Atualizando avaliação para ${id}`);
     try {
-      // JSONPlaceholder allows PUT to /posts/1
-      const response = await fetch(`${BASE_URL}/posts/1`, {
+      const response = await fetch(`${BASE_URL}/ratings/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: 1, mediaId, mediaType, rating, comment }),
+        body: JSON.stringify({ id, mediaId, mediaType, rating, comment, updatedAt: new Date().toISOString() }),
       });
       const data = await response.json();
       console.log('[API] PUT Sucesso:', data);
@@ -41,11 +38,11 @@ export const ratingsApi = {
     }
   },
 
-  // Simulate DELETE request to remove a rating
   deleteRating: async (mediaId: number, mediaType: string) => {
-    console.log(`[API] DELETE /rating/${mediaId} -> Excluindo avaliação de ${mediaType} ${mediaId}`);
+    const id = `${mediaType}_${mediaId}`;
+    console.log(`[API] DELETE /ratings/${id} -> Excluindo avaliação de ${id}`);
     try {
-      const response = await fetch(`${BASE_URL}/posts/1`, {
+      const response = await fetch(`${BASE_URL}/ratings/${id}`, {
         method: 'DELETE',
       });
       console.log('[API] DELETE Sucesso: status', response.status);

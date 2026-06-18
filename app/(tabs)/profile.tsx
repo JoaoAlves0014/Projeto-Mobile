@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import { Colors } from '../../constants/Colors';
 import { useApp } from '../../context/AppContext';
 import { getMovieGenres, getSeriesGenres, TMDBGenre } from '../../services/tmdb';
@@ -18,6 +19,7 @@ import StarRating from '../../components/StarRating';
 
 export default function ProfileScreen() {
   const { state, dispatch } = useApp();
+  const router = useRouter();
   const [allGenres, setAllGenres] = useState<TMDBGenre[]>([]);
   const [loadingGenres, setLoadingGenres] = useState(true);
 
@@ -70,6 +72,21 @@ export default function ProfileScreen() {
     ]);
   }
 
+  if (!state.user) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.unauthContainer}>
+          <Ionicons name="person-circle-outline" size={80} color={Colors.textMuted} />
+          <Text style={styles.unauthTitle}>Entre na sua conta</Text>
+          <Text style={styles.unauthSub}>Faça login para ver e gerenciar seu perfil.</Text>
+          <TouchableOpacity style={styles.authBtn} onPress={() => router.push('/login')}>
+            <Text style={styles.authBtnText}>Fazer Login</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 100 }}>
@@ -78,10 +95,13 @@ export default function ProfileScreen() {
           <View style={styles.avatar}>
             <Ionicons name="person" size={36} color={Colors.accent} />
           </View>
-          <View>
-            <Text style={styles.username}>Meu Perfil</Text>
-            <Text style={styles.subtext}>CineLog</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.username}>{state.user.name}</Text>
+            <Text style={styles.subtext}>{state.user.email}</Text>
           </View>
+          <TouchableOpacity onPress={() => dispatch({ type: 'LOGOUT' })} style={styles.logoutBtn}>
+            <Ionicons name="log-out-outline" size={24} color={Colors.textMuted} />
+          </TouchableOpacity>
         </View>
 
         {/* Stats cards */}
@@ -317,5 +337,38 @@ const styles = StyleSheet.create({
     color: Colors.textMuted,
     fontSize: 11,
     marginTop: 2,
+  },
+  unauthContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+  },
+  unauthTitle: {
+    color: Colors.textPrimary,
+    fontSize: 22,
+    fontWeight: '700',
+    marginTop: 16,
+    marginBottom: 8,
+  },
+  unauthSub: {
+    color: Colors.textMuted,
+    fontSize: 15,
+    textAlign: 'center',
+    marginBottom: 32,
+  },
+  authBtn: {
+    backgroundColor: Colors.accent,
+    paddingVertical: 14,
+    paddingHorizontal: 32,
+    borderRadius: 12,
+  },
+  authBtnText: {
+    color: '#000',
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  logoutBtn: {
+    padding: 8,
   },
 });
